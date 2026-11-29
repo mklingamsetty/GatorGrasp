@@ -1,43 +1,52 @@
 # GatorGrasp
+**CEN4907C CPE Senior Design Project — University of Florida**
 
-CEN4907C CPE Senior Design Project
-
-Team members:
+**Team Members:**
 - Murali Lingamsetty
 - Chase Prasad
 - Cher Huang
 - Benjamin Smith
 - Trevor Turnquist
 
-## 1. Completed Work & Effort (Pre-Alpha Milestone)
-This pre-alpha build demonstrates the foundational end-to-end architecture of the GatorGrasp prosthetic system, representing approximately 20 hours of effort per team member (~100 total person-hours) tracked via time-stamped GitHub commits and online documentation:
-- **Mechanical Assembly & Tendon Routing:** 3D-printed the right-hand chassis using PLA/PETG, assembled the finger joints, and routed high-tension fishing wire tendons to 5 independent servos.
-- **Experimentation & Calibration:** Calibrated fishing line tension and servo horn angles so a single shared PWM control signal curls all five fingers simultaneously without line snapping or mechanical binding.
-- **Embedded Sensing & Actuation (ESP32-S3):** Configured the Hosyond ESP32-S3 N16R8 to sample raw/envelope analog voltages from the MyoWare 2.0 sensor via ADC1 and trigger a shared hardware PWM output when the user's muscle contraction exceeds the curling threshold.
-- **BLE Companion App & Cloud Persistence:** Built the barebones smartphone interface supporting user login (username/password), Bluetooth Low Energy (BLE) pairing with the ESP32-S3, reception of the `"GRASP"` prompt and live MyoWare analog readings, and profile synchronization to a Firebase database.
+---
+
+## 1. Completed Work & Effort (M2: Design Prototype)
+This design prototype demonstrates the end-to-end feasibility of the GatorGrasp prosthetic system, representing approximately **48 hours of effort per team member (~240 total person-hours)** tracked via time-stamped GitHub commits and design documentation:
+
+- **Mechanical Assembly & Tendon Routing:** 3D-printed the adapted InMoov right-hand chassis (PLA/PETG), assembled all phalanges, and routed braided fishing-wire tendons to 5 forearm servos.
+- **Synchronized Grasp Validation:** Calibrated tendon pre-tension and servo horn angles so a single shared PWM bus curls all five fingers simultaneously to grasp objects without line snapping or mechanical binding.
+- **Embedded Sensing & BLE Telemetry (ESP32-S3):** Configured the Hosyond ESP32-S3 N16R8 (C++ / ESP-IDF) to sample analog envelope voltages from the MyoWare 2.0 sensor via ADC1 (`GPIO 7`), drive the shared PWM servo bus above a calibrated contraction threshold, and stream live telemetry over BLE 5.0.
+- **Flutter Mobile App & Firebase Persistence:** Ported the companion app from React Native (`src_software/app(archived)/`) to Flutter (`src_software/app/`). Verified BLE pairing and live `EMG1 - GPIO 7` telemetry on a physical Android device, diagnostic servo actuation (`0°`, `90°`, `180°`), and Firebase profile/reading synchronization.
+
+---
 
 ## 2. System Architecture
 
 <img width="4379" height="3620" alt="MyoWare ESP32-S3 Control Architecture-2026-11-05-062710" src="https://github.com/user-attachments/assets/e6f08d61-b69d-4ddb-82ca-96b287f702af" />
 
-## 3. Current Bugs/Issues:
-- **Murali Lingamsetty:**
-    * EdgeImpulse Library is currently plateauing at an 88.3% accuracy; testing different Neural Network architectures and model designs (like tuning the Dense layer configurations or testing 1D-CNN) to increase validation accuracy past 90%
-    * Working on reducing the memory size of the EdgeImpulse model to ensure it cleanly fits on the ESP32-S3's internal SRAM without starving other peripherals of memory.
-    * The current 3D printed hand model is too flimsy and must be edited/re-printed to handle the high static and dynamic tension loads from the tendon lines.
-    * Attempting to resolve the normalization bug in `prepare_edge_impulse_data.py` where per-file normalization accidentally amplifies 60Hz power-line hum on relaxed channels up to full 1.0 scale.
-- **Chase Prasad:**
-   * The MyoWare sensor data being returned shows a much lower difference in voltage values between the resting and flexed forearm states than expected )only a ~200 mV difference vs an expected ~1 V difference)
-   * Must determine whether sensor data is consistent enough across different users or if a user-specific configuration for the arm is required
-   * ESP32-S3 board has trouble driving more than 2 PWM signals while in low-power mode; have not tested with more than 3 servos in regular operating mode
-- **Cher Huang:**
-   * The app has been ported from Expo/React Native to Flutter (`src_software/app/`; old app in `src_software/app(archived)/`). It runs on the Android emulator, but BLE has not been tested on a physical phone yet because the emulator has no Bluetooth
-   * The app has not been built for iOS yet; building for an iPhone requires a Mac with Xcode (or a cloud macOS builder with a paid Apple Developer account), so iPhone users cannot run it yet
-   * Voltage values shown in the app are an approximate conversion (raw ADC count scaled to ~3.1 V), not a calibrated reading, so they may not match a multimeter
-   * The BLE calibration characteristic exists but is not used for anything yet
-   * Servo control from the app has only been tested with one servo
-- **Benjamin Smith:** 
-- **Trevor Turnquist:**
-     * MyoWare Sensor is prone to grounding issues, providing an incorrect signal if the user is not properly grounded (e.g. touching metal).
-     * The sensor is very sensitive, requiring some form of debouncing, creating a tradeoff between smoother actuation and reactivity.
-     * We do not currently have enough electrodes to test the full four MyoWare sensor setup. The cost for each day we test will be about $12 (12 electrodes at $1 each).
+- **Human Interface:** MyoWare 2.0 sEMG sensor + Link Shield sampling forearm muscle contractions.
+- **Internal Systems:** Hosyond ESP32-S3 (ADC1 `GPIO 7` sampling, threshold evaluation, shared PWM output to 5 servos; migrating to PCA9685 I2C 6-channel driver and quantized Edge Impulse `int8` classifier in Phase 2).
+- **External Interface:** Flutter mobile application (`src_software/app/`) communicating via BLE 5.0 (~10 kbps telemetry).
+- **Persistent State:** Firebase database storing user authentication and EMG calibration readings via HTTPS REST.
+
+---
+
+## 3. Current Known Bugs & Limitations
+
+### MyoWare / sEMG Sensor Issues
+- **Low Resting-to-Flexed Voltage Delta:** Returned MyoWare analog readings exhibit a smaller voltage difference between resting and flexed forearm states than expected (~200 mV observed vs. ~1 V expected).
+- **Cross-User Calibration Variance:** Further testing is required to determine whether baseline/flexed sEMG ranges are consistent enough across users or require per-user arm calibration profiles.
+- **Grounding Sensitivity:** The MyoWare sensor is sensitive to grounding conditions and can produce noisy or offset signals if the user is not properly grounded (e.g., touching metal).
+- **Debouncing vs. Reactivity Tradeoff:** High sensor sensitivity requires software filtering/debouncing, creating a tradeoff between smooth servo actuation and fast response latency.
+- **Electrode Supply Constraint for Multi-Channel Testing:** Disposable surface electrodes (~$1/electrode, ~$12/day for a 4-sensor test session) currently limit frequent simultaneous 4-channel MyoWare testing.
+
+### Mobile App & BLE Issues
+- **Approximate Voltage Scaling:** Voltage values displayed in the Flutter app are an approximate conversion (raw ADC count scaled to ~3.1 V) rather than a calibrated multimeter-accurate voltage reading.
+- **Unused BLE Calibration Characteristic:** The BLE calibration characteristic is defined but not yet integrated into an active end-to-end calibration workflow.
+- **iOS Build Not Yet Available:** The Flutter app has been tested on Android, but has not yet been built for iOS (requires macOS with Xcode and an Apple Developer account).
+- **Temporary Debug UI & Onboarding:** The app still displays development servo-angle test buttons (`0°`, `90°`, `180°`) and requires polished new/returning user authentication flows.
+
+### Architecture & Hardware Limitations (Phase 2 Scope)
+- **Single Shared PWM Bus:** All 5 servos currently share one PWM output, preventing independent finger articulation and wrist rotation until PCA9685 I2C integration.
+- **Tethered Benchtop Power:** Currently powered via benchtop supply while sizing a high-drain 2S LiPo/Li-Ion battery pack, 10 A buck regulator (for up to 9 A peak servo stall loads), and USB-C BMS balance charging.
+- **No Tactile Force Feedback:** No physical fingertip force sensors are installed; feedback is currently visual.
