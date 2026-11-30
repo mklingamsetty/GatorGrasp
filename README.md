@@ -11,7 +11,7 @@
 ---
 
 ## 1. Completed Work & Effort (M2: Design Prototype)
-This design prototype demonstrates the end-to-end feasibility of the GatorGrasp prosthetic system, representing approximately **48 hours of effort per team member (~240 total person-hours)** tracked via time-stamped GitHub commits and design documentation:
+This design prototype demonstrates the end-to-end feasibility of the GatorGrasp prosthetic system, representing approximately **50 hours of effort per team member (~250 total person-hours)** tracked via time-stamped GitHub commits and design documentation:
 
 - **Mechanical Assembly & Tendon Routing:** 3D-printed the adapted InMoov right-hand chassis (PLA/PETG), assembled all phalanges, and routed braided fishing-wire tendons to 5 forearm servos.
 - **Synchronized Grasp Validation:** Calibrated tendon pre-tension and servo horn angles so a single shared PWM bus curls all five fingers simultaneously to grasp objects without line snapping or mechanical binding.
